@@ -1,0 +1,132 @@
+# TransAxis: Tri-Axis Collaborative Semi-Supervised Medical Image Segmentation
+# Configuration for PE (Pulmonary Embolism) dataset
+
+# 数据集配置
+dataset:
+  name: "pe"
+  root: "."  # 项目根目录，数据在 ./data/train/ 下
+  num_classes: 2  # PE分割：背景和栓塞
+  image_size: [128, 128, 128]  # [H, W, D] - 3D图像尺寸（全分辨率）
+  
+# 数据加载
+data_loader:
+  batch_size: 2  # 减小batch size以适应3D数据
+  num_workers: 2
+  pin_memory: true
+
+# Training settings
+epochs: 300
+lr: 0.01
+lr_scheduler: poly
+
+# Model settings - 使用全分辨率，无需patch提取
+patch_size: [128, 128, 128]  # 直接使用全分辨率
+crop_size: 128  # 2D切片尺寸
+
+# Loss weights
+lambda_u: 1.0                    # Weight for unsupervised loss
+lambda_consistency: 0.1          # Weight for consistency loss
+lambda_cross_axis: 0.05          # Weight for cross-axis consistency
+lambda_intra_axis: 0.1           # Weight for intra-axis consistency
+
+# Confidence threshold for pseudo-labeling
+confidence_threshold: 0.95
+
+# 移除Scale-adaptive patch extraction - 直接使用全分辨率
+# scale_adaptive:
+#   enabled: false  # 禁用patch提取，直接使用128×128×128全分辨率
+
+# Data augmentation
+augmentation:
+  rotation: true
+  flip: true
+  noise: true
+  blur: true
+  color_jitter: true
+  cutmix_prob: 0.5
+
+# Tri-axis specific settings
+tri_axis:
+  # Entropy-weighted fusion
+  entropy_fusion:
+    enabled: true
+    temperature: 1.0
+  
+  # Cross-axis consistency
+  cross_axis_consistency:
+    enabled: true
+    weight_mask: true
+    kl_divergence: true
+  
+  # Intra-axis consistency (weak-strong)
+  intra_axis_consistency:
+    enabled: true
+    cutmix: true
+    strong_augment_prob: 0.8
+
+# Validation settings
+val_freq: 5
+print_freq: 50
+log_freq: 100
+
+# Checkpoint settings
+save_freq: 10
+resume: false
+
+# Distributed training
+distributed: true
+sync_bn: true
+
+# Optimization
+optimizer: SGD
+momentum: 0.9
+weight_decay: 0.0001
+grad_clip: 1.0
+
+# Learning rate scheduling
+warmup_epochs: 10
+warmup_lr: 0.001
+
+# Early stopping
+early_stopping:
+  enabled: false
+  patience: 50
+  min_delta: 0.001
+
+# Model architecture
+model:
+  backbone: unet
+  in_channels: 1
+  feature_channels: [16, 32, 64, 128, 256]
+  dropout: [0.0, 0.1, 0.2, 0.2, 0.3]
+  bilinear: true
+
+# Multi-scale features
+multi_scale:
+  enabled: true
+  feature_channels: [64, 128, 256]
+  fusion_method: concat
+
+# Uncertainty estimation
+uncertainty:
+  enabled: true
+  monte_carlo_samples: 5
+  dropout_rate: 0.1
+
+# Evaluation metrics
+metrics:
+  - dice
+  - jaccard
+  - hausdorff95
+  - asd
+
+# Logging
+logging:
+  tensorboard: true
+  wandb: false
+  log_dir: ./logs
+  
+# Hardware settings
+num_workers: 4
+pin_memory: true
+cuda: true
